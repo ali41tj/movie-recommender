@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block title %}لیست من{% endblock %}
+{% block body %}<div class="nav"><a class="logo" href="/">CineMatch</a><a class="l" href="/home">خانه</a><span class="sp"></span><a class="l" href="/favorites">ویرایش علاقه‌ها</a><a class="l" href="/logout">خروج ({{ uid }})</a></div>
+<div class="wrap"><h2>لیست من <small>با زدن قلب، فیلم از لیست حذف می‌شود</small></h2><div class="grid" id="g"></div></div>{% endblock %}
+{% block js %}<script>render($('#g'),{{ items|tojson }});</script>{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}ورود | CineMatch{% endblock %}
+{% block body %}<div class="auth"><div class="orb o1"></div><div class="orb o2"></div>
+<div class="box"><h1>CineMatch</h1><p class="s">فیلم بعدیت را هوشمندانه پیدا کن</p>
+<div class="tabs"><a href="/login" id="ti" class="{{ 'on' if mode!='signup' }}">ورود</a><a href="/login" id="tu" class="{{ 'on' if mode=='signup' }}">ثبت‌نام</a></div>
+<form method="post"><input type="hidden" name="mode" id="mode" value="{{ mode }}">
+<input type="text" name="id" placeholder="شناسه" required autocomplete="username">
+<input type="password" name="password" placeholder="رمز عبور" required>
+<div class="err">{{ err or '' }}</div><button class="btn" id="go">{{ 'ساخت حساب' if mode=='signup' else 'ورود' }}</button></form></div></div>{% endblock %}
+{% block js %}<script>
+const set=m=>{$('#mode').value=m;$('#ti').classList.toggle('on',m=='signin');$('#tu').classList.toggle('on',m=='signup');$('#go').textContent=m=='signup'?'ساخت حساب':'ورود'};
+$('#ti').onclick=e=>{e.stopImmediatePropagation();e.preventDefault();set('signin')};$('#tu').onclick=e=>{e.stopImmediatePropagation();e.preventDefault();set('signup')};
+</script>{% endblock %}

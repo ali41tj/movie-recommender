@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% block title %}CineMatch{% endblock %}
+{% block body %}<div class="nav"><a class="logo" href="/">CineMatch</a><a class="l" href="#rec">پیشنهادها</a><a class="l" href="#find">جستجو</a><a class="l" href="#adv">جستجوی پیشرفته</a><a class="l" href="/mylist">لیست من</a>
+<span class="sp"></span><a class="l" href="/favorites">ویرایش علاقه‌ها</a><a class="l" href="/logout">خروج ({{ uid }})</a></div>
+<div class="hero" id="hero"></div>
+<div class="wrap reveal" id="rec"><h2>پیشنهاد ویژه برای تو <small>درصد = احتمال علاقه‌مندی طبق مدل Random Forest</small></h2><div class="row" id="row"></div></div>
+<div id="rows"></div>
+<div class="wrap reveal" id="find"><h2>جستجوی فیلم <small>تایپ کن؛ پیشنهادها همان لحظه می‌آیند</small></h2>
+<div class="sw"><input type="text" id="q" placeholder="مثلاً matrix" autocomplete="off"><div class="sug" id="sug"></div></div><div class="grid" id="sr" style="margin-top:18px"></div>
+<h2 id="rh" style="margin-top:26px"></h2><div class="grid" id="rr"></div></div>
+<div class="wrap reveal" id="adv"><h2>جستجوی پیشرفته</h2><div class="panel"><div class="chips">{% for g in genres %}<span class="chip" data-g="{{ g }}">{{ g|title }}</span>{% endfor %}</div>
+<div class="rng"><label>از نمره <b id="lv">3.5</b></label><input type="range" id="lo" min="0.5" max="5" step="0.1" value="3.5"><label>تا نمره <b id="hv">5.0</b></label><input type="range" id="hi" min="0.5" max="5" step="0.1" value="5">
+<button class="btn" id="go">نمایش فیلم‌ها</button></div></div><div class="grid" id="ar" style="margin-top:22px"></div></div>{% endblock %}
+{% block js %}<script>
+const R={{ recs|tojson }};render($('#row'),R);
+/* بنر چرخان */
+const T=R.slice(0,5),hero=$('#hero');let cur=0,tm;
+hero.innerHTML=T.map((m,i)=>`<div class="slide${i?'':' on'}"><div class="bg" data-poster="${m.id}"></div><div class="poster sk" data-poster="${m.id}"><span class="ph">${esc(m.title)}</span></div><div><span class="pill">بهترین تطبیق · ${m.match}%</span><h1>${esc(m.title)}</h1><p>${esc(m.genres)}</p><div class="btns"><button class="btn" data-info="${m.id}">جزئیات</button><button class="btn ghost" data-hf="${m.id}">افزودن به لیست من</button></div></div></div>`).join('')+'<div class="dots">'+T.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')+'</div>';
+posters(hero);
+const go=n=>{cur=(n+T.length)%T.length;$$('.slide',hero).forEach((s,i)=>s.classList.toggle('on',i==cur));$$('.dots i',hero).forEach((d,i)=>d.classList.toggle('on',i==cur))};
+const auto=()=>{clearInterval(tm);tm=setInterval(()=>go(cur+1),6000)};auto();
+$$('.dots i',hero).forEach((d,i)=>d.onclick=()=>{go(i);auto()});
+hero.onmouseenter=()=>clearInterval(tm);hero.onmouseleave=auto;
+hero.addEventListener('click',e=>{const b=e.target.closest('[data-hf]');if(b)toggleFav(b.dataset.hf)});
+/* ردیف‌های دسته‌بندی‌شده */
+api('/api/rows').then(rs=>{$('#rows').innerHTML=rs.map((r,i)=>`<div class="wrap reveal"><h2>${esc(r.title)}</h2><div class="row" id="r${i}"></div></div>`).join('');rs.forEach((r,i)=>render($('#r'+i),r.items));$$('.reveal').forEach(e=>ro.observe(e))});
+/* جستجو و پیشنهاد هنگام تایپ */
+async function showRelated(id,title){const r=await api('/api/related?id='+id);$('#rh').textContent='فیلم‌های مرتبط با «'+title+'»';render($('#rr'),r);$('#rh').scrollIntoView({behavior:'smooth'})}
+const sug=$('#sug');
+$('#q').oninput=debounce(async e=>{const v=e.target.value.trim(),items=v?await api('/api/search?q='+encodeURIComponent(v)):[];
+ render($('#sr'),items);$('#rh').textContent='';$('#rr').innerHTML='';
+ sug.innerHTML=items.slice(0,6).map(m=>`<div class="si" data-id="${m.id}"><div class="th" data-poster="${m.id}"></div><div><b>${esc(m.title)}</b><small>${esc(m.genres)}</small></div></div>`).join('');
+ sug.classList.toggle('show',items.length>0);posters(sug)},250);
+sug.onclick=e=>{const s=e.target.closest('.si');if(!s)return;sug.classList.remove('show');showRelated(s.dataset.id,$('b',s).textContent)};
+document.addEventListener('click',e=>{if(!e.target.closest('.sw'))sug.classList.remove('show')});
+$('#sr').onclick=e=>{const c=e.target.closest('.card');if(c)showRelated(c.dataset.id,$('.t',c).textContent)};
+/* جستجوی پیشرفته */
+$$('.chip').forEach(c=>c.onclick=()=>c.classList.toggle('on'));
+const sync=()=>{let lo=+$('#lo').value,hi=+$('#hi').value;if(lo>hi)[lo,hi]=[hi,lo];$('#lv').textContent=lo.toFixed(1);$('#hv').textContent=hi.toFixed(1);return[lo,hi]};
+$('#lo').oninput=$('#hi').oninput=sync;
+$('#go').onclick=async()=>{const[lo,hi]=sync(),g=$$('.chip.on').map(c=>c.dataset.g).join(',');render($('#ar'),await api(`/api/advanced?genres=${encodeURIComponent(g)}&lo=${lo}&hi=${hi}`))};
+</script>{% endblock %}

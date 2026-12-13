@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block title %}فیلم‌های مورد علاقه{% endblock %}
+{% block body %}<div class="nav"><a class="logo" href="/">CineMatch</a><span class="sp"></span><a class="l" href="/logout">خروج ({{ uid }})</a></div>
+<div class="wrap"><h2>چه فیلم‌هایی را دوست داری؟ <small>حداقل ۵ فیلم انتخاب کن تا پیشنهادها دقیق‌تر شوند</small></h2>
+<input type="text" id="q" placeholder="نام فیلم را جستجو کن، مثلاً toy story"><br><br>
+<div class="grid" id="res"></div><h2 style="margin-top:34px">انتخاب‌های تو</h2><div class="grid" id="sel"></div></div>
+<div class="bar"><div class="cnt"><b id="n">0</b> فیلم انتخاب شده</div><span class="err" id="e"></span><button class="btn" id="ok" disabled>ادامه</button></div>{% endblock %}
+{% block js %}<script>
+const S=new Map({{ selected|tojson }}.map(m=>[m.id,m])),res=$('#res'),sel=$('#sel'),last={items:[]};
+const paint=()=>{$('#n').textContent=S.size;$('#ok').disabled=S.size<5;render(sel,[...S.values()],new Set(S.keys()))};
+$('#q').oninput=debounce(async e=>{last.items=e.target.value.trim()?await api('/api/search?q='+encodeURIComponent(e.target.value)):[];render(res,last.items,new Set(S.keys()))});
+document.addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;const id=+c.dataset.id,m=S.get(id)||last.items.find(x=>x.id==id);if(!m)return;S.has(id)?S.delete(id):S.set(id,m);render(res,last.items,new Set(S.keys()));paint()});
+$('#ok').onclick=async()=>{const r=await fetch('/favorites',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:[...S.keys()]})});r.ok?location.href='/home':$('#e').textContent=(await r.json()).error};
+paint();</script>{% endblock %}
